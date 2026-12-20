@@ -1,0 +1,288 @@
+package com.example.core
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.Typeface
+import android.graphics.pdf.PdfDocument
+import android.net.Uri
+import androidx.core.content.FileProvider
+import com.example.R
+import com.example.data.model.FeeAccount
+import com.example.data.model.FeeTransactionEntry
+import com.example.data.model.PublishedResult
+import com.example.data.model.SchoolSettings
+import java.io.File
+import java.io.FileOutputStream
+import java.util.Locale
+
+object PdfGenerator {
+    private const val PAGE_WIDTH = 595
+    private const val PAGE_HEIGHT = 842
+
+    fun generateFeeReceiptPdf(
+        context: Context,
+        settings: SchoolSettings,
+        account: FeeAccount,
+        tx: FeeTransactionEntry
+    ): Result<Uri> = runCatching {
+        val doc = PdfDocument()
+        try {
+            val pageInfo = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, 1).create()
+            val page = doc.startPage(pageInfo)
+            val canvas = page.canvas
+
+            drawSchoolHeader(context, canvas, settings, "OFFICIAL FEE RECEIPT")
+
+            var y = 175f
+            val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.rgb(71, 85, 105)
+                textSize = 11f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            }
+            val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.rgb(15, 23, 42)
+                textSize = 12f
+            }
+            val linePaint = Paint().apply {
+                color = Color.rgb(203, 213, 225)
+                strokeWidth = 1f
+            }
+
+            fun row(leftLabel: String, leftVal: String, rightLabel: String, rightVal: String) {
+                canvas.drawText(leftLabel, 42f, y, labelPaint)
+                canvas.drawText(leftVal, 42f, y + 15f, valuePaint)
+                canvas.drawText(rightLabel, 320f, y, labelPaint)
+                canvas.drawText(rightVal, 320f, y + 15f, valuePaint)
+                y += 38f
+            }
+
+            row("RECEIPT NO.", tx.receiptNumber, "PAYMENT DATE", tx.paymentDate)
+            row("STUDENT NAME", account.studentName, "ADMISSION NO.", account.admissionNumber)
+            row("CLASS", account.className, "PAYMENT METHOD", tx.paymentMethod)
+            row("TRANSACTION ID", tx.transactionId, "DESCRIPTION", tx.description.ifBlank { "School Fee Payment" })
+
+            canvas.drawLine(40f, y, PAGE_WIDTH - 40f, y, linePaint)
+            y += 24f
+
+            val sectionPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.rgb(13, 43, 107)
+                textSize = 13f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            }
+            canvas.drawText("FEE ACCOUNT SUMMARY", 42f, y, sectionPaint)
+            y += 22f
+
+            fun moneyRow(title: String, amount: Double, bold: Boolean = false, accentColor: Int? = null) {
+                val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = accentColor ?: Color.rgb(15, 23, 42)
+                    textSize = if (bold) 13f else 11.5f
+                    typeface = if (bold) Typeface.create(Typeface.DEFAULT, Typeface.BOLD) else Typeface.DEFAULT
+                }
+                canvas.drawText(title, 44f, y, p)
+                val amtText = String.format(Locale.US, "Rs. %.2f", amount)
+                val width = p.measureText(amtText)
+                canvas.drawText(amtText, PAGE_WIDTH - 44f - width, y, p)
+                y += 22f
+            }
+
+            moneyRow("Admission Fees", account.admissionFees)
+            moneyRow("Tuition Fees", account.tuitionFees)
+            moneyRow("Examination Fees", account.examinationFees)
+            moneyRow("Book Fees", account.bookFees)
+            moneyRow("Transport Fees", account.transportFees)
+            moneyRow("Other Charges", account.otherCharges)
+            moneyRow("Total Annual Fees", account.totalAnnualFees, bold = true)
+            moneyRow("Discount Applied", -account.discount)
+            canvas.drawLine(40f, y - 8f, PAGE_WIDTH - 40f, y - 8f, linePaint)
+            y += 6f
+            moneyRow("Amount Paid (This Receipt)", tx.amountPaid, bold = true, accentColor = Color.rgb(21, 128, 61))
+            moneyRow("Total Paid To Date", account.totalPaidFees, bold = true)
+            moneyRow("Remaining Pending Fees", account.pendingFees, bold = true, accentColor = Color.rgb(185, 28, 28))
+
+            y += 45f
+            canvas.drawLine(370f, y, PAGE_WIDTH - 45f, y, linePaint)
+            canvas.drawText("Authorized School Signatory", 385f, y + 16f, labelPaint)
+            canvas.drawText("Generated by Shree Abhimanyu School Portal", 42f, PAGE_HEIGHT - 36f, labelPaint)
+
+            doc.finishPage(page)
+            val file = savePdfToCache(context, doc, "FeeReceipt_${tx.receiptNumber}_${account.admissionNumber}.pdf")
+            FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        } finally {
+            doc.close()
+        }
+    }
+
+    fun generateReportCardPdf(
+        context: Context,
+        settings: SchoolSettings,
+        result: PublishedResult
+    ): Result<Uri> = runCatching {
+        val doc = PdfDocument()
+        try {
+            val pageInfo = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, 1).create()
+            val page = doc.startPage(pageInfo)
+            val canvas = page.canvas
+
+            drawSchoolHeader(context, canvas, settings, "OFFICIAL ACADEMIC REPORT CARD")
+
+            var y = 175f
+            val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.rgb(71, 85, 105)
+                textSize = 11f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            }
+            val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.rgb(15, 23, 42)
+                textSize = 12f
+            }
+            val headerBgPaint = Paint().apply {
+                color = Color.rgb(13, 43, 107)
+            }
+            val headerTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                textSize = 11f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            }
+            val borderPaint = Paint().apply {
+                color = Color.rgb(203, 213, 225)
+                style = Paint.Style.STROKE
+                strokeWidth = 1f
+            }
+
+            fun infoPair(l1: String, v1: String, l2: String, v2: String) {
+                canvas.drawText(l1, 42f, y, labelPaint)
+                canvas.drawText(v1, 42f, y + 15f, valuePaint)
+                canvas.drawText(l2, 320f, y, labelPaint)
+                canvas.drawText(v2, 320f, y + 15f, valuePaint)
+                y += 36f
+            }
+
+            infoPair("STUDENT NAME", result.studentName, "ROLL NUMBER", result.rollNumber)
+            infoPair("CLASS", result.className, "ACADEMIC SESSION", result.academicSession)
+            infoPair("EXAMINATION", result.examName, "EXAM DATE", result.examDate)
+
+            y += 8f
+            canvas.drawRect(40f, y, PAGE_WIDTH - 40f, y + 26f, headerBgPaint)
+            canvas.drawText("SUBJECT", 48f, y + 17f, headerTextPaint)
+            canvas.drawText("MAX", 260f, y + 17f, headerTextPaint)
+            canvas.drawText("PASS", 320f, y + 17f, headerTextPaint)
+            canvas.drawText("OBTAINED", 380f, y + 17f, headerTextPaint)
+            canvas.drawText("%", 460f, y + 17f, headerTextPaint)
+            canvas.drawText("GRADE", 505f, y + 17f, headerTextPaint)
+            y += 26f
+
+            for (score in result.parsedScores) {
+                if (y > PAGE_HEIGHT - 160f) break
+                canvas.drawRect(40f, y, PAGE_WIDTH - 40f, y + 24f, borderPaint)
+                canvas.drawText(score.subjectName.take(26), 48f, y + 16f, valuePaint)
+                canvas.drawText("${score.maxMarks.toInt()}", 260f, y + 16f, valuePaint)
+                canvas.drawText("${score.passingMarks.toInt()}", 320f, y + 16f, valuePaint)
+                canvas.drawText(String.format(Locale.US, "%.1f", score.obtainedMarks), 385f, y + 16f, valuePaint)
+                canvas.drawText(String.format(Locale.US, "%.1f%%", score.percentage), 455f, y + 16f, valuePaint)
+                canvas.drawText(score.grade, 512f, y + 16f, valuePaint)
+                y += 24f
+            }
+
+            y += 24f
+            val summaryPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.rgb(13, 43, 107)
+                textSize = 13f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            }
+            canvas.drawText(
+                String.format(
+                    Locale.US,
+                    "TOTAL: %.1f / %.1f    |    PERCENTAGE: %.2f%%    |    GRADE: %s    |    RESULT: %s",
+                    result.totalObtainedMarks,
+                    result.totalMaxMarks,
+                    result.overallPercentage,
+                    result.grade,
+                    if (result.passed) "PASS" else "NEEDS IMPROVEMENT"
+                ),
+                42f,
+                y,
+                summaryPaint
+            )
+
+            if (result.publishedRemark.isNotBlank()) {
+                y += 28f
+                canvas.drawText("PUBLISHED ACADEMIC REMARKS", 42f, y, labelPaint)
+                canvas.drawText(result.publishedRemark.take(85), 42f, y + 16f, valuePaint)
+            }
+
+            y = PAGE_HEIGHT - 80f
+            canvas.drawLine(370f, y, PAGE_WIDTH - 45f, y, borderPaint)
+            canvas.drawText("Principal / Exam Controller", 385f, y + 16f, labelPaint)
+            canvas.drawText("Shree Abhimanyu Public Senior Secondary School, Jayal", 42f, PAGE_HEIGHT - 36f, labelPaint)
+
+            doc.finishPage(page)
+            val safeName = result.examName.replace(Regex("[^a-zA-Z0-9]"), "_")
+            val file = savePdfToCache(context, doc, "ReportCard_${result.rollNumber}_$safeName.pdf")
+            FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        } finally {
+            doc.close()
+        }
+    }
+
+    private fun drawSchoolHeader(context: Context, canvas: Canvas, settings: SchoolSettings, subtitle: String) {
+        val navyPaint = Paint().apply { color = Color.rgb(13, 43, 107) }
+        val goldPaint = Paint().apply { color = Color.rgb(212, 160, 23) }
+        canvas.drawRect(0f, 0f, PAGE_WIDTH.toFloat(), 132f, navyPaint)
+        canvas.drawRect(0f, 132f, PAGE_WIDTH.toFloat(), 137f, goldPaint)
+
+        val logoBitmap: Bitmap? = ImageCodec.decodeBase64ToBitmap(settings.logoBase64)
+            ?: BitmapFactory.decodeResource(context.resources, R.drawable.school_logo)
+        logoBitmap?.let { bmp ->
+            canvas.drawBitmap(bmp, null, Rect(36, 22, 118, 104), null)
+        }
+
+        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = 15.5f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+        val addressPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.rgb(226, 232, 240)
+            textSize = 11f
+        }
+        val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.rgb(245, 196, 81)
+            textSize = 12f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+
+        canvas.drawText(settings.schoolName.uppercase(Locale.US), 134f, 48f, titlePaint)
+        canvas.drawText(settings.address.uppercase(Locale.US), 134f, 70f, addressPaint)
+        canvas.drawText(subtitle, 134f, 98f, badgePaint)
+    }
+
+    private fun savePdfToCache(context: Context, doc: PdfDocument, fileName: String): File {
+        val dir = File(context.cacheDir, "pdfs").apply { mkdirs() }
+        val file = File(dir, fileName)
+        FileOutputStream(file).use { out -> doc.writeTo(out) }
+        return file
+    }
+
+    fun openOrSharePdf(context: Context, uri: Uri, title: String) {
+        val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/pdf")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/pdf"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, title)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val chooser = Intent.createChooser(viewIntent, title).apply {
+            putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(shareIntent))
+        }
+        context.startActivity(chooser)
+    }
+}

@@ -1,0 +1,444 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Registered Student, Parent, or Admin portal account linked to a Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "mobileNumber": { "type": "string" },
+        "emailAddress": { "type": "string" },
+        "passwordHash": { "type": "string" },
+        "passwordSalt": { "type": "string" },
+        "role": { "type": "string", "enum": ["student", "parent", "admin"] },
+        "accountStatus": { "type": "string", "enum": ["active", "suspended", "deactivated"] },
+        "verificationStatus": { "type": "string", "enum": ["unverified", "verified"] },
+        "requestedClassId": { "type": "string" },
+        "requestedAdmissionOrRoll": { "type": "string" },
+        "linkedStudentIds": { "type": "array" },
+        "activeChildStudentId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fullName", "mobileNumber", "emailAddress", "passwordHash", "passwordSalt", "role", "accountStatus", "verificationStatus", "linkedStudentIds", "createdAt", "updatedAt"]
+    },
+    "UserLookup": {
+      "title": "UserLookup",
+      "description": "Uniqueness index mapping normalized mobile number or email to owner UID.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "lookupType": { "type": "string", "enum": ["mobile", "email"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "lookupType", "createdAt", "updatedAt"]
+    },
+    "AdminRegistry": {
+      "title": "AdminRegistry",
+      "description": "Authorized Super Admin UID marker.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "AdminAccount": {
+      "title": "AdminAccount",
+      "description": "Pre-configured Super Admin credential record with salted password hash.",
+      "type": "object",
+      "properties": {
+        "loginId": { "type": "string" },
+        "passwordHash": { "type": "string" },
+        "passwordSalt": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "ownerEmail": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["loginId", "passwordHash", "passwordSalt", "ownerUid", "createdAt", "updatedAt"]
+    },
+    "SchoolSettings": {
+      "title": "SchoolSettings",
+      "description": "Global school configuration, active session, and branding images.",
+      "type": "object",
+      "properties": {
+        "schoolName": { "type": "string" },
+        "shortName": { "type": "string" },
+        "address": { "type": "string" },
+        "activeSessionName": { "type": "string" },
+        "logoBase64": { "type": "string" },
+        "splashBase64": { "type": "string" },
+        "dashboardBannerBase64": { "type": "string" },
+        "updatedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolName", "shortName", "address", "activeSessionName", "createdAt", "updatedAt"]
+    },
+    "SchoolClass": {
+      "title": "SchoolClass",
+      "description": "School class from LKG through Class 12.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "sortOrder": { "type": "integer" },
+        "sectionDefault": { "type": "string" },
+        "studentCount": { "type": "integer" },
+        "bannerBase64": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "sortOrder", "sectionDefault", "studentCount", "createdAt", "updatedAt"]
+    },
+    "StudentPrivate": {
+      "title": "StudentPrivate",
+      "description": "Private full student profile including PII and authorized account UIDs.",
+      "type": "object",
+      "properties": {
+        "studentName": { "type": "string" },
+        "fatherName": { "type": "string" },
+        "motherName": { "type": "string" },
+        "mobileNumber": { "type": "string" },
+        "parentMobileNumber": { "type": "string" },
+        "emailAddress": { "type": "string" },
+        "residentialAddress": { "type": "string" },
+        "dateOfBirth": { "type": "string" },
+        "gender": { "type": "string" },
+        "classId": { "type": "string" },
+        "className": { "type": "string" },
+        "section": { "type": "string" },
+        "rollNumber": { "type": "string" },
+        "admissionNumber": { "type": "string" },
+        "admissionDate": { "type": "string" },
+        "photoBase64": { "type": "string" },
+        "academicStatus": { "type": "string", "enum": ["active", "inactive", "transferred", "graduated"] },
+        "authorizedStudentUid": { "type": "string" },
+        "authorizedParentUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentName", "fatherName", "motherName", "mobileNumber", "parentMobileNumber", "classId", "className", "section", "rollNumber", "admissionNumber", "academicStatus", "authorizedStudentUid", "authorizedParentUids", "createdAt", "updatedAt"]
+    },
+    "StudentPublic": {
+      "title": "StudentPublic",
+      "description": "Non-PII public academic directory entry for class browsing and result selection.",
+      "type": "object",
+      "properties": {
+        "classId": { "type": "string" },
+        "className": { "type": "string" },
+        "section": { "type": "string" },
+        "studentName": { "type": "string" },
+        "rollNumber": { "type": "string" },
+        "admissionNumber": { "type": "string" },
+        "academicStatus": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["classId", "className", "section", "studentName", "rollNumber", "admissionNumber", "academicStatus", "createdAt", "updatedAt"]
+    },
+    "StudentParentLink": {
+      "title": "StudentParentLink",
+      "description": "Verified link connecting a Student or Parent user account to a student record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "classId": { "type": "string" },
+        "className": { "type": "string" },
+        "admissionNumber": { "type": "string" },
+        "rollNumber": { "type": "string" },
+        "linkRole": { "type": "string", "enum": ["student", "parent"] },
+        "verificationCode": { "type": "string" },
+        "linkStatus": { "type": "string", "enum": ["verified", "revoked"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentId", "studentName", "classId", "className", "admissionNumber", "rollNumber", "linkRole", "verificationCode", "linkStatus", "createdAt", "updatedAt"]
+    },
+    "VerificationCode": {
+      "title": "VerificationCode",
+      "description": "Admin-issued one-time linking code for automatic student/parent verification.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "classId": { "type": "string" },
+        "admissionNumber": { "type": "string" },
+        "rollNumber": { "type": "string" },
+        "targetRole": { "type": "string", "enum": ["student", "parent", "any"] },
+        "used": { "type": "boolean" },
+        "usedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "studentName", "classId", "admissionNumber", "rollNumber", "targetRole", "used", "usedByUid", "createdAt", "updatedAt"]
+    },
+    "FeeCategory": {
+      "title": "FeeCategory",
+      "description": "Class-level fee template structure.",
+      "type": "object",
+      "properties": {
+        "classId": { "type": "string" },
+        "className": { "type": "string" },
+        "academicSession": { "type": "string" },
+        "admissionFees": { "type": "number" },
+        "tuitionFees": { "type": "number" },
+        "examinationFees": { "type": "number" },
+        "bookFees": { "type": "number" },
+        "transportFees": { "type": "number" },
+        "otherCharges": { "type": "number" },
+        "totalAnnualFees": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["classId", "className", "academicSession", "admissionFees", "tuitionFees", "examinationFees", "bookFees", "transportFees", "otherCharges", "totalAnnualFees", "createdAt", "updatedAt"]
+    },
+    "FeeAccount": {
+      "title": "FeeAccount",
+      "description": "Student-specific fee ledger summary with private authorization metadata.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "classId": { "type": "string" },
+        "className": { "type": "string" },
+        "admissionNumber": { "type": "string" },
+        "totalAnnualFees": { "type": "number" },
+        "admissionFees": { "type": "number" },
+        "tuitionFees": { "type": "number" },
+        "examinationFees": { "type": "number" },
+        "bookFees": { "type": "number" },
+        "transportFees": { "type": "number" },
+        "otherCharges": { "type": "number" },
+        "discount": { "type": "number" },
+        "totalPaidFees": { "type": "number" },
+        "pendingFees": { "type": "number" },
+        "lastPaymentDate": { "type": "string" },
+        "transactions": { "type": "array" },
+        "authorizedStudentUid": { "type": "string" },
+        "authorizedParentUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "studentName", "classId", "className", "admissionNumber", "totalAnnualFees", "discount", "totalPaidFees", "pendingFees", "transactions", "authorizedStudentUid", "authorizedParentUids", "createdAt", "updatedAt"]
+    },
+    "FeeTransaction": {
+      "title": "FeeTransaction",
+      "description": "Individual fee payment transaction record.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "classId": { "type": "string" },
+        "className": { "type": "string" },
+        "admissionNumber": { "type": "string" },
+        "amountPaid": { "type": "number" },
+        "paymentDate": { "type": "string" },
+        "paymentMethod": { "type": "string" },
+        "transactionId": { "type": "string" },
+        "description": { "type": "string" },
+        "receiptNumber": { "type": "string" },
+        "authorizedStudentUid": { "type": "string" },
+        "authorizedParentUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "studentName", "classId", "className", "admissionNumber", "amountPaid", "paymentDate", "paymentMethod", "transactionId", "description", "receiptNumber", "authorizedStudentUid", "authorizedParentUids", "createdAt", "updatedAt"]
+    },
+    "Subject": {
+      "title": "Subject",
+      "description": "Academic subject definition.",
+      "type": "object",
+      "properties": {
+        "subjectName": { "type": "string" },
+        "subjectCode": { "type": "string" },
+        "defaultMaxMarks": { "type": "integer" },
+        "defaultPassingMarks": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subjectName", "subjectCode", "defaultMaxMarks", "defaultPassingMarks", "createdAt", "updatedAt"]
+    },
+    "ClassSubject": {
+      "title": "ClassSubject",
+      "description": "Assignment of a subject to a class with marks thresholds.",
+      "type": "object",
+      "properties": {
+        "classId": { "type": "string" },
+        "className": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "maxMarks": { "type": "integer" },
+        "passingMarks": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["classId", "className", "subjectId", "subjectName", "maxMarks", "passingMarks", "createdAt", "updatedAt"]
+    },
+    "Examination": {
+      "title": "Examination",
+      "description": "Dynamic examination definition per class and session.",
+      "type": "object",
+      "properties": {
+        "examName": { "type": "string" },
+        "classId": { "type": "string" },
+        "className": { "type": "string" },
+        "examDate": { "type": "string" },
+        "academicSession": { "type": "string" },
+        "description": { "type": "string" },
+        "subjectConfigs": { "type": "array" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["examName", "classId", "className", "examDate", "academicSession", "subjectConfigs", "published", "createdAt", "updatedAt"]
+    },
+    "StudentMark": {
+      "title": "StudentMark",
+      "description": "Admin-managed working marks and confidential notes per student, exam, and subject.",
+      "type": "object",
+      "properties": {
+        "examId": { "type": "string" },
+        "examName": { "type": "string" },
+        "classId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "rollNumber": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "maxMarks": { "type": "number" },
+        "passingMarks": { "type": "number" },
+        "obtainedMarks": { "type": "number" },
+        "percentage": { "type": "number" },
+        "grade": { "type": "string" },
+        "passed": { "type": "boolean" },
+        "teacherRemarks": { "type": "string" },
+        "improvementSuggestions": { "type": "string" },
+        "publishRemarks": { "type": "boolean" },
+        "examDate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["examId", "examName", "classId", "studentId", "studentName", "rollNumber", "subjectId", "subjectName", "maxMarks", "passingMarks", "obtainedMarks", "percentage", "grade", "passed", "publishRemarks", "examDate", "createdAt", "updatedAt"]
+    },
+    "StudentRemark": {
+      "title": "StudentRemark",
+      "description": "Overall exam remarks and confidential teacher notes.",
+      "type": "object",
+      "properties": {
+        "examId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "classId": { "type": "string" },
+        "teacherRemarks": { "type": "string" },
+        "improvementSuggestions": { "type": "string" },
+        "confidentialNotes": { "type": "string" },
+        "publishable": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["examId", "studentId", "classId", "publishable", "createdAt", "updatedAt"]
+    },
+    "PublishedResult": {
+      "title": "PublishedResult",
+      "description": "Sanitized published academic result visible to authenticated students and parents without PII or confidential notes.",
+      "type": "object",
+      "properties": {
+        "examId": { "type": "string" },
+        "examName": { "type": "string" },
+        "examDate": { "type": "string" },
+        "academicSession": { "type": "string" },
+        "classId": { "type": "string" },
+        "className": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "rollNumber": { "type": "string" },
+        "subjectScores": { "type": "array" },
+        "totalMaxMarks": { "type": "number" },
+        "totalObtainedMarks": { "type": "number" },
+        "overallPercentage": { "type": "number" },
+        "grade": { "type": "string" },
+        "passed": { "type": "boolean" },
+        "publishedRemark": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["examId", "examName", "examDate", "academicSession", "classId", "className", "studentId", "studentName", "rollNumber", "subjectScores", "totalMaxMarks", "totalObtainedMarks", "overallPercentage", "grade", "passed", "createdAt", "updatedAt"]
+    },
+    "UploadedMedia": {
+      "title": "UploadedMedia",
+      "description": "School branding, splash, dashboard, and class imagery.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["logo", "splash", "dashboard", "class_banner", "gallery"] },
+        "classId": { "type": "string" },
+        "imageBase64": { "type": "string" },
+        "uploadedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "imageBase64", "uploadedByUid", "createdAt", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Immutable audit log of school management operations.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "actorName": { "type": "string" },
+        "actorRole": { "type": "string" },
+        "action": { "type": "string" },
+        "targetType": { "type": "string" },
+        "targetId": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorName", "actorRole", "action", "targetType", "targetId", "details", "createdAt", "updatedAt"]
+    },
+    "AcademicSession": {
+      "title": "AcademicSession",
+      "description": "Academic year session configuration.",
+      "type": "object",
+      "properties": {
+        "sessionName": { "type": "string" },
+        "startDate": { "type": "string" },
+        "endDate": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sessionName", "startDate", "endDate", "active", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserAccount" }, "description": "User accounts" },
+    "/user_lookups/{lookupKey}": { "schema": { "$ref": "#/entities/UserLookup" }, "description": "Unique mobile/email index" },
+    "/admins/{uid}": { "schema": { "$ref": "#/entities/AdminRegistry" }, "description": "Super Admin UID registry" },
+    "/admin_accounts/{accountId}": { "schema": { "$ref": "#/entities/AdminAccount" }, "description": "Super Admin credentials" },
+    "/school_settings/{settingId}": { "schema": { "$ref": "#/entities/SchoolSettings" }, "description": "School settings" },
+    "/classes/{classId}": { "schema": { "$ref": "#/entities/SchoolClass" }, "description": "14 school classes" },
+    "/students/{studentId}": { "schema": { "$ref": "#/entities/StudentPrivate" }, "description": "Private student PII records" },
+    "/students_public/{studentId}": { "schema": { "$ref": "#/entities/StudentPublic" }, "description": "Public academic directory" },
+    "/student_parent_links/{linkId}": { "schema": { "$ref": "#/entities/StudentParentLink" }, "description": "Verified student/parent links" },
+    "/verification_codes/{code}": { "schema": { "$ref": "#/entities/VerificationCode" }, "description": "One-time linking codes" },
+    "/fee_categories/{categoryId}": { "schema": { "$ref": "#/entities/FeeCategory" }, "description": "Class fee templates" },
+    "/fee_accounts/{studentId}": { "schema": { "$ref": "#/entities/FeeAccount" }, "description": "Private student fee ledgers" },
+    "/fee_transactions/{txId}": { "schema": { "$ref": "#/entities/FeeTransaction" }, "description": "Private fee payment receipts" },
+    "/subjects/{subjectId}": { "schema": { "$ref": "#/entities/Subject" }, "description": "School subjects" },
+    "/class_subjects/{classSubjectId}": { "schema": { "$ref": "#/entities/ClassSubject" }, "description": "Subjects per class" },
+    "/examinations/{examId}": { "schema": { "$ref": "#/entities/Examination" }, "description": "Examinations" },
+    "/student_marks/{markId}": { "schema": { "$ref": "#/entities/StudentMark" }, "description": "Admin working marks" },
+    "/student_remarks/{remarkId}": { "schema": { "$ref": "#/entities/StudentRemark" }, "description": "Admin teacher remarks & confidential notes" },
+    "/published_results/{resultId}": { "schema": { "$ref": "#/entities/PublishedResult" }, "description": "Published academic results" },
+    "/uploaded_media/{mediaId}": { "schema": { "$ref": "#/entities/UploadedMedia" }, "description": "School media gallery" },
+    "/activity_logs/{logId}": { "schema": { "$ref": "#/entities/ActivityLog" }, "description": "Immutable audit logs" },
+    "/academic_sessions/{sessionId}": { "schema": { "$ref": "#/entities/AcademicSession" }, "description": "Academic sessions" }
+  }
+}
